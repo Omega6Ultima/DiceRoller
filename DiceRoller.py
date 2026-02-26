@@ -81,6 +81,21 @@ dicemode(Hero_kill):
     print(body)
 
 """,
+	"1_nova":"""
+dicemode(1Nova):
+	store(0, nova_rolls)
+	store(0, zero)
+	roll(dice)
+	count(eq, 1, ones)
+	while(ones, gt, zero)
+		foreach(ones, rollsingle(dice))
+		calc(nova_rolls, +, ones)
+		count(eq, 1, ones)
+		calc(ones, -, nova_rolls)
+	total(sum)
+	print(rolls)
+	print(sum)
+"""
 };
 
 
@@ -319,8 +334,8 @@ Dice rolls:
 {Tab}3d20[>=16]{Tab * 3}roll 3d20 and remove any rolls matching the condition
 {Tab}3d20[low]{Tab * 3}roll 3d20 and remove the lowest roll
 {Tab}3d20[high]{Tab * 3}roll 3d20 and remove the highest roll
-{Tab}2d6<red>{Tab * 3}roll 2d6 and display the dice in red text
-{Tab * 2}Possible colors are {', '.join(Colors.keys())}
+{f'''{Tab}2d6<red>{Tab * 3}roll 2d6 and display the dice in red text
+{Tab * 2}Possible colors are {', '.join(Colors.keys())}''' if mode != "discord" else ""}
 Math expressions:
 {Tab}10 + 14{Tab * 4}addition
 {Tab}54 - 19{Tab * 4}subtraction
@@ -341,6 +356,7 @@ check(d20){Tab}check that the dice passed are d20's
 roll(dice){Tab}roll the dice passed and add the rolls to the master list
 roll(2d10){Tab}roll the 2d10 and add the rolls to the master list
 rollinto(1d4+1, uses){Tab}roll 1d4+1 and store the total into 'uses'
+rollsingle(3d8, single){Tab}extract a single die and store into 'single'
 total(damage){Tab}add up all rolls and additions from the master list and store into 'damage'
 count(eq, 20, crits){Tab}count the rolls equal to 20 and store into 'crits'
 calc(damage, div, two){Tab}calculate the result of 'damage' / 2 and store into 'damage'
@@ -477,6 +493,7 @@ def main() -> int:
 	parser.add_argument("-l", "--load", nargs="*", help="Load an additional dicemode file");
 	parser.add_argument("-m", "--mode", choices=["unit", "active", "auto", "discord"], default="active", help="Run in unit testing mode, interactive mode, automation mode or discord mode");
 	parser.add_argument("-i", "--input", help="The input to process in auto mode, ignored in all other modes");
+	parser.add_argument("--reset", action="store_true", default=False, help="Reset all default configuration files");
 
 	# Set up semi-global variables
 	app_state["options"] = parser.parse_args();
@@ -495,7 +512,7 @@ def main() -> int:
 		exit(0);
 
 	# Load dicemodes
-	if not os.path.isfile(DefaultDicemodeFile):
+	if not os.path.isfile(DefaultDicemodeFile) or app_state["options"].reset:
 		with open(DefaultDicemodeFile, "w") as outfile:
 			for mode in DefaultDicemodes:
 				outfile.write(DefaultDicemodes[mode].lstrip());

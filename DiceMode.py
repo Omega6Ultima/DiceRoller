@@ -91,6 +91,58 @@ class DiceMode:
 
 		mode_vars[var] = result;
 
+	# rollfrom(heal_pot, hp) {Tab} roll the dice stored in 'heal_pot' and store into 'hp'
+	# def _rollfrom(self, action: str, _diceset: DiceSet, mode_vars: dict[str, Any], debug: bool = False):
+	# 	"""Roll the dice stored in 'dice' and store into 'var'"""
+	# 	args: list[str] = self._collect_args(action);
+	# 	result: int = 0;
+	#
+	# 	dice: str = args[0];
+	# 	var: str = args[1];
+	#
+	# 	try:
+	# 		if debug:
+	# 			print(f"  Rolling {mode_vars[dice]} and storing into '{var}'", file=self._output);
+	#
+	# 		result += int(DiceSet.from_str(mode_vars[dice]));
+	# 	except DiceError as e:
+	# 		print(e, file=self._output);
+	#
+	# 		self._done = True;
+	#
+	# 		return;
+	#
+	# 	mode_vars[var] = result;
+
+
+	def _rollsingle(self, action: str, diceset: DiceSet, mode_vars: dict[str, Any], debug: bool = False):
+		"""Roll a single die from a 'dice'"""
+		args: list[str] = self._collect_args(action);
+		result: list[tuple[list[int], int]] = [];
+
+		dice: str = args[0];
+
+		try:
+			if dice == "dice":
+				if debug:
+					print(f"  Rolling a single die from '{diceset.display()}' -> 1d{diceset.dice_sides}");
+
+				result.extend(DiceSet.from_str(f"1d{diceset.dice_sides}").get_results());
+			else:
+				if debug:
+					print(f"  Rolling a single die from '{dice}' -> 1d{DiceSet.from_str(dice).dice_sides}", file=self._output);
+
+				result.extend(DiceSet.from_str(f"1d{DiceSet.from_str(dice).dice_sides}").get_results());
+		except DiceError as e:
+			print(e, file=self._output);
+
+			self._done = True;
+
+			return;
+
+		for i in range(len(result)):
+			mode_vars["rolls"].extend(result[i][0]);
+
 
 	def _total(self, action: str, _diceset: DiceSet, mode_vars: dict[str, Any], debug: bool = False):
 		"""Add up all the dice from all roll actions, as well as any addition/subtraction modifier and store into 'var'"""
@@ -263,7 +315,7 @@ class DiceMode:
 			loop_end: int = self._action_index + 1;
 			indent_level: str = self.actions[loop_end].count("\t") * "\t";
 
-			while self.actions[loop_end].startswith(indent_level):
+			while loop_end < len(self.actions) and self.actions[loop_end].startswith(indent_level):
 				loop_end += 1;
 
 			self._loop_end = loop_end - 1;
@@ -327,8 +379,9 @@ class DiceMode:
 		"store": _store,
 		"check": _check,
 		# noinspection SpellCheckingInspection
-		"rollinto": _rollinto, # Check rollinto first so 'roll' doesn't match it
-		"roll": _roll,
+		"rollinto": _rollinto,
+		"rollsingle": _rollsingle,
+		"roll": _roll, # Check roll last so the other roll* Actions don't match it
 		"total": _total,
 		"count": _count,
 		"calc": _calc,
