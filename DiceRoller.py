@@ -594,6 +594,11 @@ def main() -> int:
 		# Load a .env file to get the secret stuff
 		dotenv.load_dotenv(".env");
 
+		if "BOT_TOKEN" not in os.environ:
+			print("Could not load BOT_TOKEN from .env file");
+
+			return 1;
+
 		# Run client
 		client.run(os.getenv("BOT_TOKEN"), log_handler=log_handler);
 
